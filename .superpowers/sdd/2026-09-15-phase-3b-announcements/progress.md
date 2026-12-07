@@ -1228,3 +1228,26 @@ CARRY INTO PHASE 4 — the two habits that actually found things this phase:
 
 Also still true: this file is TRACKED (force-added past `.gitignore`), so
 every plan change needs a commit or the pushed copy goes stale.
+
+================================================================
+2026-12-07 (closed) — ULTRA REVIEW DROPPED, SCAFFOLDING REMOVED
+================================================================
+
+PHASE 3b IS FULLY CLOSED. Nothing is in flight.
+
+The `/code-review ultra 3` run never posted to PR #3: no comments or reviews
+ever landed there, and its findings were not recovered from the cloud
+session. John chose to drop it rather than chase them. Phase 3b's last
+completed whole-branch review is the `max` pass recorded above.
+
+Cleanup, done:
+- PR #3 closed without merging, with a comment saying why.
+- `phase-3b-review-base` deleted from the remote. Before deleting, confirmed
+  it pointed at `f4b7208` with zero commits not on `origin/main`, so the delete
+  removed a label, not history.
+- `origin` now has only `main`.
+
+The lesson stands and was applied in the next piece of work: run ultra as the
+last gate before `finishing-a-development-branch`, not after a merge. Work
+since then (production deployment, `docs/superpowers/plans/2026-12-07-production-deployment.md`)
+is recorded in its own plan and in git history, not here.
