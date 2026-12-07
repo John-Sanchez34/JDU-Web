@@ -295,7 +295,10 @@ Production runs on three services:
 
 **Only `main` deploys.** `vercel.json` turns off every other branch, which
 means no preview deployments. A preview pointed at a copy of production data
-could email real families. Bring previews back only together with an email sink.
+could email real families. Bring previews back only together with an email sink. It is enforced twice: by
+`git.deploymentEnabled` (`**`, because `*` does not match branch names
+containing `/`) and by an `ignoreCommand` that cancels any build whose branch is
+not `main`. `tests/unit/vercel-config.test.ts` pins both.
 
 **Each production deploy migrates first.** The build command is
 `npm run vercel-build`, which runs `drizzle-kit migrate` and then `next build`.
