@@ -1247,7 +1247,9 @@ Cleanup, done:
   removed a label, not history.
 - `origin` now has only `main`.
 
-The lesson stands and was applied in the next piece of work: run ultra as the
-last gate before `finishing-a-development-branch`, not after a merge. Work
+The lesson stands: run ultra as the last gate before
+`finishing-a-development-branch`, not after a merge. It was NOT applied to the
+production-deployment work that followed — that branch was merged after one
+fresh-reviewer whole-branch pass, without ultra. Apply it from Phase 4 on. Work
 since then (production deployment, `docs/superpowers/plans/2026-12-07-production-deployment.md`)
 is recorded in its own plan and in git history, not here.
