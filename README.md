@@ -226,6 +226,11 @@ renders a form and touches nothing; only the POST to `/api/unsubscribe` acts.
 Corporate mail scanners follow every link in every message, so a GET that
 unsubscribed would silently unsubscribe families who never clicked.
 
+**Production-only rules key on `VERCEL_ENV`, not `NODE_ENV`.** A local
+`npm run build` runs as `NODE_ENV=production` against a localhost `.env` and
+must keep passing; `VERCEL_ENV` is `production` only on a real production
+deployment.
+
 ## Making yourself an admin
 
 There is deliberately no self-service path to an elevated role. The first staff
@@ -277,6 +282,59 @@ The source is a 190×292 raster, so the mark is only crisp at small sizes and
 its arc text is unreadable below roughly 64px tall — which is why the header
 pairs the mark with the studio name in type rather than relying on the logo
 alone. A vector (SVG) original would remove that constraint.
+
+## Deploying
+
+Production runs on three services:
+
+| Piece | Service | Notes |
+|---|---|---|
+| App | Vercel (Pro: the Hobby tier is non-commercial only) | Region `iad1`, set in `vercel.json` |
+| Database | Neon Postgres | `aws-us-east-1`, the same region as the functions |
+| Email | Resend | Sends from a verified studio domain (SPF, DKIM, DMARC) |
+
+**Only `main` deploys.** `vercel.json` turns off every other branch, which
+means no preview deployments. A preview pointed at a copy of production data
+could email real families. Bring previews back only together with an email sink.
+
+**Each production deploy migrates first.** The build command is
+`npm run vercel-build`, which runs `drizzle-kit migrate` and then `next build`.
+If the build fails after the migration, the schema is already ahead of the code
+still being served. That is harmless for additive migrations, which is all of
+them so far. A migration that drops or renames something needs a manual, staged
+rollout: ship code that works with both schemas first, then migrate.
+
+Environment variables live in Vercel and are scoped to **Production** only:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | Neon **pooled** connection string (host contains `-pooler`) |
+| `DATABASE_URL_UNPOOLED` | Neon **direct** connection string. Used only by migrations, which must not go through the pooler |
+| `BETTER_AUTH_SECRET` | A fresh `openssl rand -base64 32`, never the local one |
+| `BETTER_AUTH_URL` | `https://<studio-domain>` |
+| `RESEND_API_KEY` | A production key restricted to the studio domain |
+| `EMAIL_FROM` | `<Studio Name> <noreply@<studio-domain>>` |
+
+Production refuses to start if `BETTER_AUTH_URL` is not https or points at
+localhost, if `EMAIL_FROM` is still the `example.com` placeholder, or if
+`E2E_SKIP_EMAIL_VERIFICATION` or `EMAIL_TRANSPORT` is set at all
+(`lib/env.ts`).
+
+Things that look like bugs but aren't:
+
+- **The first request after a quiet spell is slow.** Neon's free tier suspends
+  the database after 5 minutes idle and takes a moment to wake it.
+- **Mail stops partway through a large announcement.** Resend's free tier
+  allows 100 emails a day. Undelivered rows stay queued and show on
+  `/admin/emails`. Move to Resend Pro before announcing to more than about 90
+  families.
+
+To make the first admin, sign up on the live site, verify the email (which
+proves delivery works end to end), and run `set-role` from your machine against
+the Neon **direct** URL (see [Making yourself an admin](#making-yourself-an-admin)).
+
+The full go-live checklist is Part B of
+`docs/superpowers/plans/2026-12-07-production-deployment.md`.
 
 ## Before launch
 
