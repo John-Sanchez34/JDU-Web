@@ -58,3 +58,52 @@ describe("vercel.json deploys main and nothing else", () => {
     expect(ignoreCommandBuilds(branch)).toBe(false);
   });
 });
+
+/**
+ * The env guard in lib/env.ts would otherwise first run inside `next build` —
+ * after `drizzle-kit migrate` has already changed the production schema.
+ */
+describe("vercel-build validates the environment before migrating", () => {
+  const script = (JSON.parse(readFileSync("package.json", "utf8")) as {
+    scripts: Record<string, string>;
+  }).scripts["vercel-build"] ?? "";
+
+  it("runs scripts/check-env.ts before drizzle-kit migrate", () => {
+    const check = script.indexOf("scripts/check-env.ts");
+    const migrate = script.indexOf("drizzle-kit migrate");
+    expect(check).toBeGreaterThanOrEqual(0);
+    expect(migrate).toBeGreaterThan(check);
+  });
+
+  function runCheck(extra: Record<string, string>) {
+    return spawnSync("npx", ["tsx", "scripts/check-env.ts"], {
+      env: {
+        ...process.env,
+        VERCEL_ENV: "production",
+        BETTER_AUTH_URL: "https://studio.example.org",
+        EMAIL_FROM: "Studio <noreply@studio.example.org>",
+        DATABASE_URL_UNPOOLED: "postgresql://u:p@ep-direct-1.us-east-1.aws.neon.tech/db",
+        E2E_SKIP_EMAIL_VERIFICATION: "",
+        EMAIL_TRANSPORT: "",
+        ...extra,
+      },
+      encoding: "utf8",
+      shell: true,
+    });
+  }
+
+  it("check-env passes a valid production environment", () => {
+    const result = runCheck({});
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+  }, 30_000);
+
+  it("check-env fails a bad production environment and names the variable", () => {
+    const result = runCheck({ BETTER_AUTH_URL: "http://studio.example.org" });
+    expect(result.status).not.toBe(0);
+    // Exactly the one-line reason, not a stack trace from inside lib/env.ts.
+    expect(result.stderr.trim()).toBe(
+      "BETTER_AUTH_URL must use https in production — links in mail would be insecure.",
+    );
+  }, 30_000);
+});

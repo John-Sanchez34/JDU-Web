@@ -38,6 +38,14 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     if (source.EMAIL_TRANSPORT) {
       throw new Error("EMAIL_TRANSPORT is set in production — it is a test-only switch.");
     }
+    // Read only by drizzle.config.ts. Without it, migrations would fall back to
+    // DATABASE_URL — Neon's transaction-mode pooler — without a word.
+    if (!source.DATABASE_URL_UNPOOLED) {
+      throw new Error("DATABASE_URL_UNPOOLED is not set in production — migrations need Neon's direct connection.");
+    }
+    if (new URL(source.DATABASE_URL_UNPOOLED).hostname.includes("-pooler")) {
+      throw new Error("DATABASE_URL_UNPOOLED points at Neon's -pooler host — it must be the direct connection.");
+    }
   }
 
   return parsed;

@@ -9,5 +9,5 @@ export default defineConfig({
   dialect: "postgresql",
   // Migrations must not go through Neon's transaction-mode pooler: production
   // sets DATABASE_URL_UNPOOLED to the direct connection for exactly this.
-  dbCredentials: { url: (process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL)! },
+  dbCredentials: { url: (process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL)! },
 });

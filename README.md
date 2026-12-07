@@ -300,8 +300,10 @@ could email real families. Bring previews back only together with an email sink.
 containing `/`) and by an `ignoreCommand` that cancels any build whose branch is
 not `main`. `tests/unit/vercel-config.test.ts` pins both.
 
-**Each production deploy migrates first.** The build command is
-`npm run vercel-build`, which runs `drizzle-kit migrate` and then `next build`.
+**Each production deploy checks, then migrates, then builds.** The build command
+is `npm run vercel-build`: `scripts/check-env.ts` validates the environment
+first, so a misconfigured deploy fails before it touches the database; then
+`drizzle-kit migrate`; then `next build`.
 If the build fails after the migration, the schema is already ahead of the code
 still being served. That is harmless for additive migrations, which is all of
 them so far. A migration that drops or renames something needs a manual, staged
@@ -319,7 +321,7 @@ Environment variables live in Vercel and are scoped to **Production** only:
 | `EMAIL_FROM` | `<Studio Name> <noreply@<studio-domain>>` |
 
 Production refuses to start if `BETTER_AUTH_URL` is not https or points at
-localhost, if `EMAIL_FROM` is still the `example.com` placeholder, or if
+localhost, if `DATABASE_URL_UNPOOLED` is missing or is the `-pooler` host, if `EMAIL_FROM` is still the `example.com` placeholder, or if
 `E2E_SKIP_EMAIL_VERIFICATION` or `EMAIL_TRANSPORT` is set at all
 (`lib/env.ts`).
 

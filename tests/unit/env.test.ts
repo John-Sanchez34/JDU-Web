@@ -9,7 +9,11 @@ const base = {
   EMAIL_FROM: "Studio <noreply@studio.example.org>",
 };
 
-const production = { ...base, VERCEL_ENV: "production" };
+const production = {
+  ...base,
+  VERCEL_ENV: "production",
+  DATABASE_URL_UNPOOLED: "postgresql://user:pass@ep-direct-123.us-east-1.aws.neon.tech/jdu_web",
+};
 
 describe("parseEnv", () => {
   it("accepts a valid production environment", () => {
@@ -54,5 +58,30 @@ describe("parseEnv", () => {
     expect(() =>
       parseEnv({ ...base, VERCEL_ENV: "preview", BETTER_AUTH_URL: "http://studio.example.org" }),
     ).not.toThrow();
+  });
+
+  it("production requires DATABASE_URL_UNPOOLED", () => {
+    expect(() => parseEnv({ ...production, DATABASE_URL_UNPOOLED: undefined })).toThrow(
+      /DATABASE_URL_UNPOOLED/,
+    );
+  });
+
+  it("production rejects an empty DATABASE_URL_UNPOOLED", () => {
+    expect(() => parseEnv({ ...production, DATABASE_URL_UNPOOLED: "" })).toThrow(
+      /DATABASE_URL_UNPOOLED/,
+    );
+  });
+
+  it("production rejects a pooled DATABASE_URL_UNPOOLED", () => {
+    expect(() =>
+      parseEnv({
+        ...production,
+        DATABASE_URL_UNPOOLED: "postgresql://user:pass@ep-direct-123-pooler.us-east-1.aws.neon.tech/jdu_web",
+      }),
+    ).toThrow(/pooler/);
+  });
+
+  it("outside production, DATABASE_URL_UNPOOLED is optional", () => {
+    expect(() => parseEnv(base)).not.toThrow();
   });
 });
